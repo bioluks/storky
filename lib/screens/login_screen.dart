@@ -105,6 +105,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final desktop = switch (t.platform) {
+      TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux => true,
+      _ => false,
+    };
     final method = _methods.where((m) => m['id'] == _method).firstOrNull;
     final idLabel = (method?['formLabelIdentifier'] as String?) ?? 'Username/Email';
     final secretLabel = (method?['formLabelSecret'] as String?) ?? 'Password';
@@ -115,7 +119,8 @@ class _LoginScreenState extends State<LoginScreen> {
           : null,
       body: SafeArea(
         child: Center(
-          child: SingleChildScrollView(
+          child: _LoginViewport(
+            desktop: desktop,
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
@@ -123,11 +128,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 key: _form,
                 child: AutofillGroup(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Center(child: StorkyLogo(size: 88)),
-                    const SizedBox(height: 12),
+                    Center(child: StorkyLogo(size: desktop ? 56 : 88)),
+                    SizedBox(height: desktop ? 4 : 12),
                     Text('Storky', textAlign: TextAlign.center, style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: t.colorScheme.primary)),
                     Text('Client for ISC Stork', textAlign: TextAlign.center, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                    const SizedBox(height: 28),
+                    SizedBox(height: desktop ? 16 : 28),
                     TextFormField(
                       controller: _url,
                       keyboardType: TextInputType.url,
@@ -227,6 +232,30 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Keep the sign-in form stationary at normal desktop sizes, but let it
+/// overflow naturally when a small window or larger text needs more room.
+class _LoginViewport extends StatelessWidget {
+  const _LoginViewport({required this.desktop, required this.padding, required this.child});
+
+  final bool desktop;
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scrollView = SingleChildScrollView(
+      padding: padding,
+      physics: desktop ? const ClampingScrollPhysics() : null,
+      child: child,
+    );
+    if (!desktop) return scrollView;
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false, overscroll: false),
+      child: scrollView,
     );
   }
 }
