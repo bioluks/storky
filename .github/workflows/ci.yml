@@ -101,7 +101,8 @@ jobs:
 
   windows:
     needs: check
-    runs-on: windows-latest
+    # local_auth_windows still uses /await and PPL's experimental coroutine header.
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7
       - name: Build Windows bundle
@@ -154,7 +155,12 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: Generate checksums for all release packages
+        working-directory: artifacts
+        run: sha256sum storky-* > SHA256SUMS
       - uses: softprops/action-gh-release@v3
         with:
+          draft: true
+          name: Storky ${{ github.ref_name }}
           files: artifacts/*
           fail_on_unmatched_files: true

@@ -70,7 +70,7 @@ scripts/build-android.sh --sign          # same bytes, signed (needs STORKY_* en
 
 1. Bump `version:` in `pubspec.yaml` (`x.y.z+N`).
 2. Add `fastlane/metadata/android/en-US/changelogs/{1000+N,2000+N,4000+N}.txt`.
-3. Commit, then tag `vX.Y.Z` and push. CI verifies reproducibility, signs, runs `apksigcopier compare`, and publishes all platforms to a GitHub release.
+3. Commit, then tag `vX.Y.Z` and push. CI verifies reproducibility, signs Android, and stages platform packages and `SHA256SUMS` in a GitHub draft. Verify the downloads and publish the draft before mirroring the same files to GitLab and Forgejo.
 
 ## Repositories
 
