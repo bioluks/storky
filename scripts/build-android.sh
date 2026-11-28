@@ -28,7 +28,7 @@ if [[ ! -d "$build_parent" || -L "$build_parent" || ! -O "$build_parent" ]]; the
 fi
 # Do not overwrite a pre-existing checkout or a concurrent build.
 mkdir -m 700 "$BUILD_ROOT" || exit 1
-trap 'rm -rf -- "$BUILD_ROOT"' EXIT
+trap 'cd "$SRC"; /bin/rm -rf -- "$BUILD_ROOT"' EXIT
 git clone --quiet --no-hardlinks "$SRC" "$BUILD_ROOT"
 git -C "$BUILD_ROOT" checkout --quiet "$(git -C "$SRC" rev-parse HEAD)"
 cd "$BUILD_ROOT"
