@@ -1,0 +1,16 @@
+<p>Storky is a native client for <a href="https://gitlab.isc.org/isc-projects/stork">ISC Stork</a>, the monitoring and management dashboard for Kea DHCP and BIND 9.</p>
+<p>It talks to the Stork server's REST API, so everything Stork knows about your Kea servers (including High Availability pairs) is available from one login.</p>
+<p><b>Features</b></p>
+<ul>
+<li>Dashboard: HA state, subnet and pool utilization, daemon health</li>
+<li>Leases: browse, filter and search by IP, MAC, client ID or hostname</li>
+<li>Host reservations: create, edit and delete, with a MAC barcode scanner (zxing-cpp, no Google services)</li>
+<li>Subnets, shared networks, pools and Kea global parameters</li>
+<li>Machines, daemons, HA status, logs, config review and config checkers</li>
+<li>Events, users, Stork settings, DNS zones and zone transfers</li>
+<li>Multiple Stork servers</li>
+<li>Stay logged in: the password is stored in the Android Keystore and used to renew the Stork session automatically; optional biometric/PIN app lock</li>
+<li>Optional background alerts (daemon down, HA problems, pools filling up) using WorkManager, without push services</li>
+<li>Home-screen widget</li>
+</ul>
+<p>Storky is not affiliated with or endorsed by Internet Systems Consortium (ISC).</p>

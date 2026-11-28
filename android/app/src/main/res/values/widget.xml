@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_fg">#FF334155</color>
+    <color name="widget_muted">#FF64748B</color>
+    <color name="widget_accent">#FF2563EB</color>
+    <color name="widget_ok">#FF16A34A</color>
+    <color name="widget_warn">#FFF97316</color>
+    <color name="widget_error">#FFDC2626</color>
+
+    <string name="widget_description">Kea HA state, daemons and pool utilization</string>
+    <string name="widget_empty">Open Storky to log in</string>
+    <string name="widget_ha">HA</string>
+    <string name="widget_daemons">Daemons up</string>
+    <string name="widget_util">Busiest pool</string>
+    <string name="widget_all_ok">All good</string>
+    <plurals name="widget_problems">
+        <item quantity="one">%d problem</item>
+        <item quantity="other">%d problems</item>
+    </plurals>
+
+    <style name="WidgetRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingTop">2dp</item>
+    </style>
+    <style name="WidgetLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">@color/widget_muted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="WidgetValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/widget_fg</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+    </style>
+</resources>

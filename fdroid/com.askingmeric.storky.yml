@@ -1,0 +1,152 @@
+# Draft recipe for https://gitlab.com/fdroid/fdroiddata (metadata/com.askingmeric.storky.yml).
+# When submitting: replace `commit:` with the release tag's full 40-char hash and
+# delete these comment lines (fdroiddata files contain no comments).
+Categories:
+  - Connectivity
+  - System
+License: MPL-2.0
+AuthorName: Meriç Aşkın
+SourceCode: https://github.com/bioluks/storky
+IssueTracker: https://github.com/bioluks/storky/issues
+Changelog: https://github.com/bioluks/storky/releases
+
+AutoName: Storky
+
+RepoType: git
+Repo: https://github.com/bioluks/storky.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1001
+    commit: v0.1.0
+    sudo:
+      - mkdir -p /tmp/storky-build
+      - chown -R vagrant /tmp/storky-build
+    output: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+    binary: https://github.com/bioluks/storky/releases/download/v%v/storky-%v-armeabi-v7a.apk
+    rm:
+      - ios
+      - linux
+      - macos
+      - windows
+    prebuild:
+      - export repo=/tmp/storky-build/com.askingmeric.storky
+      - cd ..
+      - mv com.askingmeric.storky $repo
+      - pushd $repo
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - bash scripts/bootstrap-flutter.sh
+      - .flutter/bin/flutter config --no-analytics
+      - .flutter/bin/flutter pub get --enforce-lockfile
+      - popd
+      - mv $repo com.askingmeric.storky
+    scanignore:
+      - .flutter/bin/cache
+    scandelete:
+      - .flutter
+      - .pub-cache
+    build:
+      - export repo=/tmp/storky-build/com.askingmeric.storky
+      - cd ..
+      - mv com.askingmeric.storky $repo
+      - pushd $repo
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) TZ=UTC LC_ALL=C.UTF-8
+      - .flutter/bin/flutter build apk --release --split-per-abi --target-platform=android-arm
+      - popd
+      - mv $repo com.askingmeric.storky
+    ndk: 28.2.13676358
+
+  - versionName: 0.1.0
+    versionCode: 2001
+    commit: v0.1.0
+    sudo:
+      - mkdir -p /tmp/storky-build
+      - chown -R vagrant /tmp/storky-build
+    output: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+    binary: https://github.com/bioluks/storky/releases/download/v%v/storky-%v-arm64-v8a.apk
+    rm:
+      - ios
+      - linux
+      - macos
+      - windows
+    prebuild:
+      - export repo=/tmp/storky-build/com.askingmeric.storky
+      - cd ..
+      - mv com.askingmeric.storky $repo
+      - pushd $repo
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - bash scripts/bootstrap-flutter.sh
+      - .flutter/bin/flutter config --no-analytics
+      - .flutter/bin/flutter pub get --enforce-lockfile
+      - popd
+      - mv $repo com.askingmeric.storky
+    scanignore:
+      - .flutter/bin/cache
+    scandelete:
+      - .flutter
+      - .pub-cache
+    build:
+      - export repo=/tmp/storky-build/com.askingmeric.storky
+      - cd ..
+      - mv com.askingmeric.storky $repo
+      - pushd $repo
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) TZ=UTC LC_ALL=C.UTF-8
+      - .flutter/bin/flutter build apk --release --split-per-abi --target-platform=android-arm64
+      - popd
+      - mv $repo com.askingmeric.storky
+    ndk: 28.2.13676358
+
+  - versionName: 0.1.0
+    versionCode: 4001
+    commit: v0.1.0
+    sudo:
+      - mkdir -p /tmp/storky-build
+      - chown -R vagrant /tmp/storky-build
+    output: build/app/outputs/flutter-apk/app-x86_64-release.apk
+    binary: https://github.com/bioluks/storky/releases/download/v%v/storky-%v-x86_64.apk
+    rm:
+      - ios
+      - linux
+      - macos
+      - windows
+    prebuild:
+      - export repo=/tmp/storky-build/com.askingmeric.storky
+      - cd ..
+      - mv com.askingmeric.storky $repo
+      - pushd $repo
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - bash scripts/bootstrap-flutter.sh
+      - .flutter/bin/flutter config --no-analytics
+      - .flutter/bin/flutter pub get --enforce-lockfile
+      - popd
+      - mv $repo com.askingmeric.storky
+    scanignore:
+      - .flutter/bin/cache
+    scandelete:
+      - .flutter
+      - .pub-cache
+    build:
+      - export repo=/tmp/storky-build/com.askingmeric.storky
+      - cd ..
+      - mv com.askingmeric.storky $repo
+      - pushd $repo
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) TZ=UTC LC_ALL=C.UTF-8
+      - .flutter/bin/flutter build apk --release --split-per-abi --target-platform=android-x64
+      - popd
+      - mv $repo com.askingmeric.storky
+    ndk: 28.2.13676358
+
+AllowedAPKSigningKeys: d8397a18056b26686d2d8b1f3a08dce0a8b70f16998bc8d713c51844a8bace1b
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[\d.]+$
+VercodeOperation:
+  - '%c + 1000'
+  - '%c + 2000'
+  - '%c + 4000'
+UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
+CurrentVersion: 0.1.0
+CurrentVersionCode: 4001
