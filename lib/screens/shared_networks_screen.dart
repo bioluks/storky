@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -94,8 +95,10 @@ class _SharedNetworksScreenState extends State<SharedNetworksScreen> {
             _total = null;
           }),
         ),
+        if (isDesktop(context) && context.session.canWrite)
+          DesktopToolbarAction(onPressed: _create, icon: Icons.add, label: 'Add shared network'),
       ]),
-      floatingActionButton: context.session.canWrite
+      floatingActionButton: context.session.canWrite && !isDesktop(context)
           ? FloatingActionButton.extended(
               onPressed: _create, icon: const Icon(Icons.add), label: const Text('Add shared network'))
           : null,

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -69,7 +70,9 @@ class _MachinesScreenState extends State<MachinesScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.session;
+    final desktop = isDesktop(context);
     final actions = [
+      if (desktop) IconButton(tooltip: 'Refresh machines', icon: const Icon(Icons.refresh), onPressed: _refresh),
       PopupMenuButton<String>(
         tooltip: 'Sort',
         icon: const Icon(Icons.sort),
@@ -105,7 +108,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ),
     ];
     final body = ContentWidth(
-      child: PagedList(
+      max: desktop ? 1400 : 900,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final table = _authorized && useDesktopColumns(context, constraints);
+        return PagedList(
         key: _list,
         emptyText: _authorized ? 'No machines found' : 'No unauthorized machines',
         header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -142,6 +148,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
               ),
             ),
           const SizedBox(height: 8),
+          if (table) DesktopColumns.header(_machineWidths, const ['Machine', 'Address', 'Agent version', 'Daemons', 'Status']),
         ]),
         fetch: (start, limit) async => ApiPage.from(await context.api.get('/machines', {
           'start': start,
@@ -151,20 +158,34 @@ class _MachinesScreenState extends State<MachinesScreen> {
           'sortField': _sort,
           'sortDir': _sort == null ? null : _dir,
         })),
-        itemBuilder: (context, m) => MachineTile(
+        itemBuilder: (context, m) => table ? _desktopMachine(m) : MachineTile(
           machine: m,
           onAuthorize: !_authorized && s.canWrite ? () => _authorize(m) : null,
           onChanged: _refresh,
         ),
-      ),
+        );
+      }),
     );
     return Scaffold(
       appBar: widget.unauthorized
           ? AppBar(title: const Text('Machines'), actions: actions)
-          : TabAppBar(title: 'Services', actions: actions),
+          : TabAppBar(title: desktop ? 'Machines' : 'Services', actions: actions),
       body: body,
     );
   }
+
+  static const _machineWidths = [4, 4, 3, 3, 4];
+
+  Widget _desktopMachine(Json machine) => DesktopColumns(widths: _machineWidths, cells: [
+    desktopCell(machine['hostname'] ?? machine['address']),
+    desktopCell('${machine['address']}:${machine['agentPort']}', mono: true),
+    desktopCell(machine['agentVersion']),
+    desktopCell(storkItems(machine['daemons']).map((daemon) => Fmt.daemonName(daemon['name'])).join(', ')),
+    desktopCell(machine['error'], empty: 'Connected'),
+  ], onOpen: () async {
+    final changed = await context.push<bool>(MachineDetailScreen(id: storkInt(machine['id'])));
+    if (changed == true && mounted) await _refresh();
+  });
 }
 
 /// PUT /machines/{id} with the machine body and `authorized` set.

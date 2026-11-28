@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'desktop.dart';
 
 /// Stork web UI palette (PrimeNG Aura preset: Tailwind blue primary,
 /// slate surfaces in light mode, zinc in dark mode).
@@ -93,6 +96,7 @@ const monoFamilyFallback = ['Menlo', 'Consolas', 'DejaVu Sans Mono', 'monospace'
 
 ThemeData storkTheme(Brightness b) {
   final dark = b == Brightness.dark;
+  final desktop = isDesktopPlatform(defaultTargetPlatform);
   final scheme = ColorScheme(
     brightness: b,
     primary: dark ? StorkColors.blue400 : StorkColors.blue600,
@@ -130,10 +134,11 @@ ThemeData storkTheme(Brightness b) {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: _font,
-    visualDensity: VisualDensity.standard,
+    fontFamily: desktop ? null : _font,
+    visualDensity: desktop ? VisualDensity.compact : VisualDensity.standard,
+    materialTapTargetSize: desktop ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded,
     scaffoldBackgroundColor: dark ? StorkColors.zinc950 : StorkColors.slate50,
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: desktop ? NoSplash.splashFactory : InkSparkle.splashFactory,
   );
   final radius = BorderRadius.circular(10);
 
@@ -149,13 +154,15 @@ ThemeData storkTheme(Brightness b) {
       ),
     ],
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? StorkColors.zinc900 : StorkColors.blue600,
-      foregroundColor: dark ? const Color(0xFFF4F4F5) : Colors.white,
+      backgroundColor: desktop ? scheme.surface : (dark ? StorkColors.zinc900 : StorkColors.blue600),
+      foregroundColor: desktop ? scheme.onSurface : (dark ? const Color(0xFFF4F4F5) : Colors.white),
+      shape: desktop ? Border(bottom: BorderSide(color: scheme.outlineVariant)) : null,
+      toolbarHeight: desktop ? 48 : null,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: const TextStyle(
-          fontFamily: _font, fontSize: 19, fontWeight: FontWeight.w600, color: null),
+      titleTextStyle: TextStyle(
+          fontFamily: desktop ? null : _font, fontSize: desktop ? 16 : 19, fontWeight: FontWeight.w600),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
@@ -170,7 +177,7 @@ ThemeData storkTheme(Brightness b) {
     listTileTheme: ListTileThemeData(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       iconColor: scheme.onSurfaceVariant,
-      subtitleTextStyle: TextStyle(fontFamily: _font, fontSize: 13, color: scheme.onSurfaceVariant),
+      subtitleTextStyle: TextStyle(fontFamily: desktop ? null : _font, fontSize: 13, color: scheme.onSurfaceVariant),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -179,20 +186,20 @@ ThemeData storkTheme(Brightness b) {
       enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.outline)),
       focusedBorder: OutlineInputBorder(
           borderRadius: radius, borderSide: BorderSide(color: scheme.primary, width: 2)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: desktop ? 8 : 12),
       isDense: true,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 44),
-        shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w600, fontSize: 15),
+        minimumSize: Size(64, desktop ? 32 : 44),
+        shape: RoundedRectangleBorder(borderRadius: desktop ? BorderRadius.circular(6) : radius),
+        textStyle: TextStyle(fontFamily: desktop ? null : _font, fontWeight: FontWeight.w600, fontSize: desktop ? 13 : 15),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 44),
-        shape: RoundedRectangleBorder(borderRadius: radius),
+        minimumSize: Size(64, desktop ? 32 : 44),
+        shape: RoundedRectangleBorder(borderRadius: desktop ? BorderRadius.circular(6) : radius),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(

@@ -30,6 +30,8 @@ Built with Flutter (Dart compiled ahead of time to native code, drawn with the I
 
 The widget shows the active server's status on the Android launcher. Background checks require **Stay logged in**; they don't send data to a push service.
 
+On desktop, the sidebar stays visible when opening details. Use **⌘1–5** on macOS (or **Ctrl+1–5** on Windows/Linux) to switch among the main sections, **⌘,** / **Ctrl+,** for Preferences, and **⌘[** / **Ctrl+[** to go back.
+
 ## Login persistence and security
 
 Stork's web UI has no "remember me": its session cookie lives for 24 hours on the server. Storky offers **Stay logged in** instead:

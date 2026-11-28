@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -80,14 +81,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
           builder: (context, data, reload) => RefreshIndicator(
             onRefresh: _reload,
             child: ContentWidth(
-              max: 1000,
-              child: ListView(padding: const EdgeInsets.all(12), children: _content(context, data)),
+              max: isDesktop(context) ? 1400 : 1000,
+              child: LayoutBuilder(builder: (context, constraints) => ListView(
+                padding: EdgeInsets.all(isDesktop(context) ? 16 : 12),
+                children: _content(context, data, columns: useDesktopColumns(context, constraints)),
+              )),
             ),
           ),
         ),
       );
 
-  List<Widget> _content(BuildContext context, _DashData data) {
+  List<Widget> _content(BuildContext context, _DashData data, {required bool columns}) {
     final o = data.overview;
     final dhcp = storkItems(o['dhcpDaemons']);
     final hasV6 = storkItems((o['subnets6'] as Json?)?['items']).isNotEmpty ||
@@ -114,9 +118,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (dhcp.isEmpty && data.dnsDaemons.isEmpty) {
       return [...banners, const _Welcome()];
     }
-    return [
-      ...banners,
-      if (data.ha.isNotEmpty) _HaCard(pairs: data.ha),
+    final activity = EventsPreview(key: ValueKey('ev$_gen'));
+    final networks = [
       if (dhcp.isNotEmpty) ...[
         _StatsCard(v6: false, stats: (o['dhcp4Stats'] as Json?) ?? const {}),
         _SubnetsCard(v6: false, subnets: (o['subnets4'] as Json?) ?? const {}),
@@ -128,10 +131,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (storkItems((o['sharedNetworks6'] as Json?)?['items']).isNotEmpty)
             _NetworksCard(v6: true, networks: (o['sharedNetworks6'] as Json?) ?? const {}),
         ],
-        _DhcpDaemonsCard(daemons: dhcp),
       ],
+    ];
+    final services = [
+      if (dhcp.isNotEmpty) _DhcpDaemonsCard(daemons: dhcp),
       if (data.dnsDaemons.isNotEmpty) _DnsDaemonsCard(daemons: data.dnsDaemons),
-      EventsPreview(key: ValueKey('ev$_gen')),
+      activity,
+    ];
+    Widget stack(List<Widget> items) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final item in items) Padding(padding: const EdgeInsets.only(bottom: 12), child: item),
+    ]);
+    return [
+      ...banners,
+      if (data.ha.isNotEmpty) _HaCard(pairs: data.ha),
+      if (columns && networks.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.only(top: data.ha.isNotEmpty ? 12 : 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: stack(networks)),
+            const SizedBox(width: 12),
+            Expanded(child: stack(services)),
+          ]),
+        )
+      else ...[...networks, ...services],
       const SizedBox(height: 24),
     ];
   }

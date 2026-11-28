@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/background.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/logo.dart';
 import '../ui/nav.dart';
 import 'communication_screen.dart';
 import 'config_review_screen.dart';
 import 'daemons_screen.dart';
 import 'dashboard_screen.dart';
+import 'desktop_workspace.dart';
 import 'dns_screens.dart';
 import 'events_screen.dart';
 import 'global_config_screen.dart';
@@ -22,7 +24,7 @@ import 'shared_networks_screen.dart';
 import 'subnets_screen.dart';
 import 'users_screen.dart';
 
-/// Primary destinations (bottom bar on phones, rail on wide screens).
+/// Primary destinations, shared by the phone and desktop workspaces.
 class _Dest {
   const _Dest(this.label, this.icon, this.selectedIcon, this.build);
   final String label;
@@ -37,6 +39,32 @@ final _primary = <_Dest>[
   _Dest('Hosts', Icons.bookmark_border, Icons.bookmark, () => const HostsScreen()),
   _Dest('Subnets', Icons.account_tree_outlined, Icons.account_tree, () => const SubnetsScreen()),
   _Dest('Services', Icons.dns_outlined, Icons.dns, () => const MachinesScreen()),
+];
+
+List<WorkspaceGroup> _desktopGroups(bool superAdmin) => [
+  (label: 'Workspace', pages: [
+    for (final d in _primary)
+      (label: d.label == 'Services' ? 'Machines' : d.label, icon: d.icon, builder: (_) => d.build()),
+  ]),
+  (label: 'Network', pages: [
+    (label: 'Shared networks', icon: Icons.hub_outlined, builder: (_) => const SharedNetworksScreen()),
+    (label: 'Kea configuration', icon: Icons.tune, builder: (_) => const GlobalConfigScreen()),
+    (label: 'Migrations', icon: Icons.move_up, builder: (_) => const MigrationsScreen()),
+    (label: 'DNS zones', icon: Icons.language, builder: (_) => const ZonesScreen()),
+    (label: 'Zone transfers', icon: Icons.swap_horiz, builder: (_) => const ZoneTransfersScreen()),
+  ]),
+  (label: 'Monitoring', pages: [
+    (label: 'Daemons', icon: Icons.memory, builder: (_) => const DaemonsScreen()),
+    (label: 'Communication', icon: Icons.sensors_outlined, builder: (_) => const CommunicationScreen()),
+    (label: 'Config checkers', icon: Icons.fact_check_outlined, builder: (_) => const ConfigCheckersScreen()),
+    (label: 'Events', icon: Icons.event_note_outlined, builder: (_) => const EventsScreen()),
+  ]),
+  (label: 'Settings', pages: [
+    if (superAdmin) (label: 'Users', icon: Icons.group_outlined, builder: (_) => const UsersScreen()),
+    (label: 'Stork settings', icon: Icons.dns_outlined, builder: (_) => const StorkSettingsScreen()),
+    (label: 'Profile', icon: Icons.person_outline, builder: (_) => const ProfileScreen()),
+    (label: 'Preferences', icon: Icons.settings_outlined, builder: (_) => const AppSettingsScreen()),
+  ]),
 ];
 
 class Shell extends StatefulWidget {
@@ -88,6 +116,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktop(context)) {
+      return DesktopWorkspace(groups: _desktopGroups(context.session.isSuperAdmin));
+    }
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final pages = IndexedStack(
       index: _index,
@@ -319,10 +350,10 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
         title: Text(title),
         actions: actions,
         bottom: bottom,
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: isDesktop(context),
         // Tabs have their own Scaffold nested in the Shell's; the drawer lives
         // on the Shell's Scaffold (phones only).
-        leading: MediaQuery.sizeOf(context).width < 840
+        leading: !isDesktop(context) && MediaQuery.sizeOf(context).width < 840
             ? IconButton(icon: const Icon(Icons.menu), tooltip: 'Menu', onPressed: () => _openShellDrawer(context))
             : null,
       );

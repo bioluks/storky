@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -141,12 +142,7 @@ class _MigrationsScreenState extends State<MigrationsScreen> {
   }
 
   Future<void> _start() async {
-    final m = await showModalBottomSheet<Json>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _HostsMigrationSheet(),
-    );
+    final m = await showAdaptivePanel<Json>(context, const _HostsMigrationSheet());
     if (m == null || !mounted) return;
     await _reload();
     if (mounted) _openDetail(m);
@@ -171,9 +167,11 @@ class _MigrationsScreenState extends State<MigrationsScreen> {
           if (s.canWrite)
             IconButton(tooltip: 'Clear finished migrations', icon: const Icon(Icons.delete_sweep_outlined), onPressed: _clearFinished),
           IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _reload),
+          if (isDesktop(context) && s.canWrite)
+            DesktopToolbarAction(onPressed: _start, icon: Icons.move_up, label: 'Migrate hosts'),
         ],
       ),
-      floatingActionButton: s.canWrite
+      floatingActionButton: s.canWrite && !isDesktop(context)
           ? FloatingActionButton.extended(
               onPressed: _start,
               icon: const Icon(Icons.move_up),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -333,9 +334,11 @@ class _DaemonGlobalConfigScreenState extends State<_DaemonGlobalConfigScreen> {
             onPressed: () => context.push(DaemonConfigScreen(daemonId: widget.daemonId)),
           ),
           IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: () => _view.currentState?.reload()),
+          if (isDesktop(context) && canEdit)
+            DesktopToolbarAction(onPressed: _edit, icon: Icons.edit, label: 'Edit'),
         ],
       ),
-      floatingActionButton: canEdit
+      floatingActionButton: canEdit && !isDesktop(context)
           ? FloatingActionButton.extended(onPressed: _edit, icon: const Icon(Icons.edit), label: const Text('Edit'))
           : null,
       body: AsyncView<Json>(

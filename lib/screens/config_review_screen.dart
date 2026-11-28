@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -67,8 +68,10 @@ class _ConfigReportsScreenState extends State<ConfigReportsScreen> {
           onPressed: () => context.push(ConfigCheckersScreen(daemonId: widget.daemonId)),
         ),
         IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: () => _view.currentState?.reload()),
+        if (isDesktop(context) && s.canWrite)
+          DesktopToolbarAction(onPressed: _run, icon: Icons.playlist_add_check, label: 'Run review'),
       ]),
-      floatingActionButton: s.canWrite
+      floatingActionButton: s.canWrite && !isDesktop(context)
           ? FloatingActionButton.extended(onPressed: _run, icon: const Icon(Icons.playlist_add_check), label: const Text('Run review'))
           : null,
       body: AsyncView<Json?>(
@@ -282,9 +285,11 @@ class _ConfigCheckersScreenState extends State<ConfigCheckersScreen> {
         title: Text(global ? 'Config checkers' : 'Daemon config checkers'),
         actions: [
           if (_changes.isNotEmpty) TextButton(onPressed: () => setState(_changes.clear), child: const Text('Reset')),
+          if (isDesktop(context) && canEdit && _changes.isNotEmpty)
+            DesktopToolbarAction(onPressed: _submit, icon: Icons.check, label: 'Submit (${_changes.length})'),
         ],
       ),
-      floatingActionButton: canEdit && _changes.isNotEmpty
+      floatingActionButton: canEdit && _changes.isNotEmpty && !isDesktop(context)
           ? FloatingActionButton.extended(
               onPressed: _submit, icon: const Icon(Icons.check), label: Text('Submit (${_changes.length})'))
           : null,

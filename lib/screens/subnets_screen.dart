@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -987,6 +988,7 @@ class _SubnetsScreenState extends State<SubnetsScreen> {
   String _sortDir = 'asc';
   int _generation = 0;
   int? _total;
+  static const _desktopWidths = [5, 4, 3, 5];
 
   void _reload() => setState(() {
         _generation++;
@@ -1008,8 +1010,10 @@ class _SubnetsScreenState extends State<SubnetsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = context.api;
+    final desktop = isDesktop(context);
     return Scaffold(
       appBar: TabAppBar(title: 'Subnets', actions: [
+        if (desktop) IconButton(tooltip: 'Refresh subnets', icon: const Icon(Icons.refresh), onPressed: _reload),
         IconButton(
           tooltip: 'Shared networks',
           icon: const Icon(Icons.hub_outlined),
@@ -1025,12 +1029,17 @@ class _SubnetsScreenState extends State<SubnetsScreen> {
             _total = null;
           }),
         ),
+        if (desktop && context.session.canWrite)
+          DesktopToolbarAction(onPressed: _create, icon: Icons.add, label: 'Add subnet'),
       ]),
-      floatingActionButton: context.session.canWrite
+      floatingActionButton: context.session.canWrite && !desktop
           ? FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('Add subnet'))
           : null,
       body: ContentWidth(
-        child: Column(children: [
+        max: desktop ? 1400 : 900,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final table = useDesktopColumns(context, constraints);
+          return Column(children: [
           SearchField(
             hint: 'Prefix, address, pool or shared network',
             initial: _text,
@@ -1049,6 +1058,7 @@ class _SubnetsScreenState extends State<SubnetsScreen> {
                 ? null
                 : Text('${Fmt.count(_total)} subnet${_total == 1 ? '' : 's'}', style: Theme.of(context).textTheme.bodySmall),
           ),
+          if (table) DesktopColumns.header(_desktopWidths, const ['Prefix', 'Shared network', 'Kea ID', 'Address utilization']),
           Expanded(
             child: PagedList(
               key: ValueKey('$_text|$_version|$_sortField|$_sortDir|$_generation'),
@@ -1065,10 +1075,20 @@ class _SubnetsScreenState extends State<SubnetsScreen> {
                 if (mounted && _total != p.total) setState(() => _total = p.total);
                 return p;
               },
-              itemBuilder: (ctx, s) => SubnetTile(s, onTap: () => _open(storkInt(s['id']))),
+              itemBuilder: (ctx, s) {
+                void open() => _open(storkInt(s['id']));
+                if (!table) return SubnetTile(s, onTap: open);
+                return DesktopColumns(widths: _desktopWidths, onOpen: open, cells: [
+                  desktopCell(s['subnet'], mono: true),
+                  desktopCell(s['sharedNetwork']),
+                  desktopCell(storkItems(s['localSubnets']).map((ls) => ls['id']).whereType<num>().toSet().join(', ')),
+                  UtilizationBar(_num(s['addrUtilization'])),
+                ]);
+              },
             ),
           ),
-        ]),
+          ]);
+        }),
       ),
     );
   }
@@ -1336,21 +1356,22 @@ class _SubnetHostsScreenState extends State<_SubnetHostsScreen> {
     if (r == true && mounted) setState(() => _generation++);
   }
 
+  Future<void> _addReservation() async {
+    final result = await context.push<bool>(HostFormScreen(presetSubnetId: widget.subnetId));
+    if (result == true && mounted) setState(() => _generation++);
+  }
+
   @override
   Widget build(BuildContext context) {
     final api = context.api;
     final t = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('Hosts in ${widget.prefix}')),
-      floatingActionButton: context.session.canWrite
-          ? FloatingActionButton(
-              tooltip: 'Add reservation',
-              onPressed: () async {
-                final r = await context.push<bool>(HostFormScreen(presetSubnetId: widget.subnetId));
-                if (r == true && mounted) setState(() => _generation++);
-              },
-              child: const Icon(Icons.add),
-            )
+      appBar: AppBar(title: Text('Hosts in ${widget.prefix}'), actions: [
+        if (isDesktop(context) && context.session.canWrite)
+          DesktopToolbarAction(onPressed: _addReservation, icon: Icons.add, label: 'Add reservation'),
+      ]),
+      floatingActionButton: context.session.canWrite && !isDesktop(context)
+          ? FloatingActionButton(tooltip: 'Add reservation', onPressed: _addReservation, child: const Icon(Icons.add))
           : null,
       body: ContentWidth(
         child: Column(children: [

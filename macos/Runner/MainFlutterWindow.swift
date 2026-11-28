@@ -11,5 +11,7 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
+    minSize = NSSize(width: 620, height: 480)
+    setFrameAutosaveName("StorkyWorkspace")
   }
 }

@@ -6,6 +6,7 @@ import 'core/store.dart';
 import 'screens/app_lock.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
+import 'ui/desktop.dart';
 import 'ui/logo.dart';
 import 'ui/theme.dart';
 
@@ -29,6 +30,7 @@ class StorkyApp extends StatelessWidget {
           builder: (context, _) => MaterialApp(
             title: 'Storky',
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const DesktopScrollBehavior(),
             theme: storkTheme(Brightness.light),
             darkTheme: storkTheme(Brightness.dark),
             themeMode: switch (session.prefs.themeMode) {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -263,11 +264,8 @@ class _HostsScreenState extends State<HostsScreen> {
     _subnets ??= await runBusy(
         context, () async => ApiPage.from(await context.api.get('/subnets', {'start': 0, 'limit': 1000})).items);
     if (!mounted) return;
-    final f = await showModalBottomSheet<_HostFilter>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _HostFilterSheet(initial: _filter.copy(), subnets: _subnets ?? const []),
+    final f = await showAdaptivePanel<_HostFilter>(context,
+      _HostFilterSheet(initial: _filter.copy(), subnets: _subnets ?? const []),
     );
     if (f == null) return;
     setState(() {
@@ -296,19 +294,26 @@ class _HostsScreenState extends State<HostsScreen> {
     final api = context.api;
     final canWrite = context.session.canWrite;
     final active = _filter.activeCount;
+    final desktop = isDesktop(context);
     return Scaffold(
       appBar: TabAppBar(title: 'Host reservations', actions: [
+        if (desktop) IconButton(tooltip: 'Refresh reservations', icon: const Icon(Icons.refresh), onPressed: _reload),
         IconButton(
           tooltip: 'Filter and sort',
           onPressed: _openFilters,
           icon: Badge(isLabelVisible: active > 0, label: Text('$active'), child: const Icon(Icons.filter_list)),
         ),
+        if (desktop && canWrite)
+          DesktopToolbarAction(onPressed: _create, icon: Icons.add, label: 'New reservation'),
       ]),
-      floatingActionButton: canWrite
+      floatingActionButton: canWrite && !desktop
           ? FloatingActionButton(tooltip: 'New host reservation', onPressed: _create, child: const Icon(Icons.add))
           : null,
       body: ContentWidth(
-        child: Column(children: [
+        max: desktop ? 1400 : 900,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final table = useDesktopColumns(context, constraints);
+          return Column(children: [
           SearchField(
             hint: 'Identifier, IP address or hostname',
             initial: _text,
@@ -341,6 +346,7 @@ class _HostsScreenState extends State<HostsScreen> {
                   ),
               ]),
             ),
+          if (table) DesktopColumns.header(_hostWidths, const ['Hostname', 'Reserved addresses', 'Identifier', 'Subnet', 'Status']),
           Expanded(
             child: PagedList(
               key: ValueKey('$_text|${_filter.key}|$_generation'),
@@ -359,13 +365,30 @@ class _HostsScreenState extends State<HostsScreen> {
                 if (mounted && _total != p.total) setState(() => _total = p.total);
                 return p;
               },
-              itemBuilder: (ctx, h) => _HostTile(h, onTap: () => _open(h)),
+              itemBuilder: (ctx, h) => table ? _desktopHost(h, () => _open(h)) : _HostTile(h, onTap: () => _open(h)),
             ),
           ),
-        ]),
+          ]);
+        }),
       ),
     );
   }
+}
+
+const _hostWidths = [4, 5, 5, 4, 3];
+
+Widget _desktopHost(Json host, VoidCallback onOpen) {
+  final ids = _list(host['hostIdentifiers']);
+  final locals = _list(host['localHosts']);
+  final states = _byDaemon(locals).values.map(_localHostsState).toSet();
+  final status = states.contains('conflict') ? 'Conflict' : states.contains('duplicate') ? 'Duplicate' : null;
+  return DesktopColumns(widths: _hostWidths, onOpen: onOpen, cells: [
+    desktopCell(host['hostname']),
+    desktopCell(_reservations(host).join(', '), mono: true),
+    desktopCell(ids.map(_idDisplay).join(', '), mono: true),
+    desktopCell(host['subnetPrefix'], mono: true, empty: 'Global'),
+    desktopCell(status ?? locals.map((l) => l['dataSource']).whereType<String>().toSet().join(', ')),
+  ]);
 }
 
 class _HostTile extends StatelessWidget {

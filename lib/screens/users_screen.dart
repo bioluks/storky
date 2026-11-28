@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -155,9 +156,11 @@ class _UsersScreenState extends State<UsersScreen> {
               CheckedPopupMenuItem(value: 'desc', checked: _sortDir == 'desc', child: const Text('Descending')),
             ],
           ),
+          if (isDesktop(context))
+            DesktopToolbarAction(onPressed: _create, icon: Icons.person_add_alt_1, label: 'New user'),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: isDesktop(context) ? null : FloatingActionButton.extended(
         onPressed: _create,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('New user'),

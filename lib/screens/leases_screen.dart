@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/stork_api.dart';
 import '../core/session.dart';
+import '../ui/desktop.dart';
 import '../ui/format.dart';
 import '../ui/nav.dart';
 import '../ui/theme.dart';
@@ -59,6 +60,7 @@ class _LeasesScreenState extends State<LeasesScreen> {
   String _text = '';
   final _filter = _LeaseFilter();
   int? _total;
+  int _generation = 0;
 
   // Filter sheet choices, loaded on first use.
   List<Json>? _subnets;
@@ -69,7 +71,7 @@ class _LeasesScreenState extends State<LeasesScreen> {
     final api = context.api;
     final r = await Future.wait([
       api.get('/subnets', {'start': 0, 'limit': 1000}),
-      api.get('/daemons', {'daemons': ['dhcp4', 'dhcp6']}),
+      api.get('/daemons', {'daemons': 'dhcp4,dhcp6'}),
     ]);
     _subnets = ApiPage.from(r[0]).items;
     _daemons = ApiPage.from(r[1]).items.where((d) => d['name'] == 'dhcp4' || d['name'] == 'dhcp6').toList();
@@ -78,11 +80,8 @@ class _LeasesScreenState extends State<LeasesScreen> {
   Future<void> _openFilters() async {
     await runBusy(context, _loadChoices);
     if (!mounted) return;
-    final f = await showModalBottomSheet<_LeaseFilter>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (c) => _LeaseFilterSheet(initial: _filter.copy(), subnets: _subnets ?? const [], daemons: _daemons ?? const []),
+    final f = await showAdaptivePanel<_LeaseFilter>(context,
+      _LeaseFilterSheet(initial: _filter.copy(), subnets: _subnets ?? const [], daemons: _daemons ?? const []),
     );
     if (f == null) return;
     setState(() {
@@ -103,6 +102,12 @@ class _LeasesScreenState extends State<LeasesScreen> {
       appBar: TabAppBar(
         title: 'Leases',
         actions: [
+          if (isDesktop(context) && !_lookup)
+            IconButton(
+              tooltip: 'Refresh leases',
+              icon: const Icon(Icons.refresh),
+              onPressed: () => setState(() => _generation++),
+            ),
           if (!_lookup)
             IconButton(
               tooltip: 'Filter and sort',
@@ -112,18 +117,22 @@ class _LeasesScreenState extends State<LeasesScreen> {
         ],
       ),
       body: ContentWidth(
+        max: isDesktop(context) ? 1400 : 900,
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Lease database'), icon: Icon(Icons.list_alt)),
-                  ButtonSegment(value: true, label: Text('Kea lookup'), icon: Icon(Icons.manage_search)),
-                ],
-                selected: {_lookup},
-                onSelectionChanged: (s) => setState(() => _lookup = s.first),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: isDesktop(context) ? null : double.infinity,
+                child: SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Lease database'), icon: Icon(Icons.list_alt)),
+                    ButtonSegment(value: true, label: Text('Kea lookup'), icon: Icon(Icons.manage_search)),
+                  ],
+                  selected: {_lookup},
+                  onSelectionChanged: (s) => setState(() => _lookup = s.first),
+                ),
               ),
             ),
           ),
@@ -135,7 +144,9 @@ class _LeasesScreenState extends State<LeasesScreen> {
 
   Widget _buildList() {
     final api = context.api;
-    return Column(children: [
+    return LayoutBuilder(builder: (context, constraints) {
+      final table = useDesktopColumns(context, constraints);
+      return Column(children: [
       SearchField(
         hint: 'IP, MAC, client ID, DUID or hostname',
         initial: _text,
@@ -170,9 +181,10 @@ class _LeasesScreenState extends State<LeasesScreen> {
               ),
           ]),
         ),
+      if (table) DesktopColumns.header(_leaseWidths, const ['IP address', 'Hostname', 'Client identifier', 'Expires', 'State']),
       Expanded(
         child: PagedList(
-          key: ValueKey('$_text|${_filter.key}'),
+          key: ValueKey('$_text|${_filter.key}|$_generation'),
           emptyText: 'No leases found',
           fetch: (start, limit) async {
             final p = ApiPage.from(await api.get('/lease-list', {
@@ -188,10 +200,11 @@ class _LeasesScreenState extends State<LeasesScreen> {
             if (mounted && _total != p.total) setState(() => _total = p.total);
             return p;
           },
-          itemBuilder: (ctx, l) => LeaseTile(l),
+          itemBuilder: (ctx, l) => table ? _desktopLease(ctx, l) : LeaseTile(l),
         ),
       ),
     ]);
+    });
   }
 }
 
@@ -471,6 +484,19 @@ Color _leaseStateColor(BuildContext context, Object? s) {
   };
 }
 
+const _leaseWidths = [5, 4, 5, 3, 4];
+
+Widget _desktopLease(BuildContext context, Json lease) {
+  final expiry = _leaseExpiry(lease);
+  return DesktopColumns(widths: _leaseWidths, cells: [
+    desktopCell(_leaseAddress(lease), mono: true),
+    desktopCell(lease['hostname']),
+    desktopCell(lease['hwAddress'] ?? lease['duid'] ?? lease['clientId'], mono: true),
+    desktopCell(expiry == null ? null : Fmt.relative(expiry)),
+    Text(Fmt.leaseState(lease['state']), style: TextStyle(color: _leaseStateColor(context, lease['state']))),
+  ], onOpen: () => context.push(LeaseDetailScreen(lease: lease)));
+}
+
 /// List row for a lease; tapping opens [LeaseDetailScreen].
 class LeaseTile extends StatelessWidget {
   const LeaseTile(this.lease, {super.key, this.conflict = false});
@@ -602,9 +628,11 @@ class _LeaseDetailScreenState extends State<LeaseDetailScreen> {
             icon: const Icon(Icons.copy_all),
             onPressed: () => copyToClipboard(context, const JsonEncoder.withIndent('  ').convert(l)),
           ),
+          if (isDesktop(context) && canWrite)
+            DesktopToolbarAction(onPressed: _createReservation, icon: Icons.bookmark_add_outlined, label: 'Create reservation'),
         ],
       ),
-      floatingActionButton: canWrite
+      floatingActionButton: canWrite && !isDesktop(context)
           ? FloatingActionButton.extended(
               onPressed: _createReservation,
               icon: const Icon(Icons.bookmark_add_outlined),
