@@ -126,7 +126,12 @@ jobs:
           bash scripts/bootstrap-flutter.sh
           .flutter/bin/flutter config --no-analytics
           .flutter/bin/flutter build macos --release
-          ditto -c -k --keepParent build/macos/Build/Products/Release/Storky.app storky-macos.zip
+          app=build/macos/Build/Products/Release/Storky.app
+          # Reseal the bundle after Flutter updates its AOT framework.
+          codesign --force --sign - "$app/Contents/Frameworks/App.framework"
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" storky-macos.zip
           # Unsigned: sideload with AltStore/SideStore (re-signed on device).
           .flutter/bin/flutter build ios --release --no-codesign
           mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
