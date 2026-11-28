@@ -28,6 +28,8 @@ Built with Flutter (Dart compiled ahead of time to native code, drawn with the I
 - **Background alerts** (Android; best effort on iOS): daemon down, HA degraded, pool above a threshold. Implemented as local polling through WorkManager, with no push service.
 - **Home-screen widget** (Android): HA state, daemons up, busiest pool
 
+The widget shows the active server's status on the Android launcher. Background checks require **Stay logged in**; they don't send data to a push service.
+
 ## Login persistence and security
 
 Stork's web UI has no "remember me": its session cookie lives for 24 hours on the server. Storky offers **Stay logged in** instead:

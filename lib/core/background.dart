@@ -149,8 +149,12 @@ Future<void> _runCheck() async {
   final store = Store.instance;
   final prefs = await store.prefs();
   final profiles = await store.profiles();
-  final notifications = await _initNotifications();
+  final widgetActive = Platform.isAndroid && await Background._hasWidget();
+  if (!prefs.alertsEnabled && !widgetActive) return;
+  final notifications = prefs.alertsEnabled ? await _initNotifications() : null;
   for (final p in profiles) {
+    final active = p.id == (prefs.activeProfileId ?? profiles.first.id);
+    if (!prefs.alertsEnabled && !active) continue;
     final pw = await store.password(p.id);
     if (pw == null) continue;
     final uri = Session.serverUri(p.url);
@@ -159,10 +163,12 @@ Future<void> _runCheck() async {
     try {
       await api.login(p.username, pw, method: p.authMethod);
       final h = await collectHealth(api, p.name, threshold: prefs.alertUtilizationThreshold);
-      if (p.id == (prefs.activeProfileId ?? profiles.first.id)) {
+      if (await store.password(p.id) != pw) continue;
+      final currentPrefs = await store.prefs();
+      if (widgetActive && active && currentPrefs.activeProfileId == prefs.activeProfileId) {
         await updateHomeWidget(h);
       }
-      if (prefs.alertsEnabled) {
+      if (notifications != null && currentPrefs.alertsEnabled) {
         final prev = await store.alertState(p.id);
         final fresh = h.problems.keys.where((k) => !prev.containsKey(k)).toList();
         final resolved = prev.keys.where((k) => !h.problems.containsKey(k)).toList();
@@ -179,12 +185,15 @@ Future<void> _runCheck() async {
         }
         await store.saveAlertState(p.id, h.problems);
       }
-      // Background sessions are throwaway; don't leave them on the server.
-      await api.logout();
     } catch (_) {
       // Unreachable server: stay quiet; repeated failures are common on
       // mobile networks and would be noisy.
     } finally {
+      try {
+        if (api.hasSession) await api.logout();
+      } catch (_) {
+        // An unreachable server will expire the throwaway session itself.
+      }
       api.close();
     }
   }
@@ -207,6 +216,7 @@ const _details = NotificationDetails(
     importance: Importance.high,
     priority: Priority.high,
     icon: 'ic_stat_storky',
+    visibility: NotificationVisibility.private,
   ),
   iOS: DarwinNotificationDetails(),
   macOS: DarwinNotificationDetails(),
@@ -273,12 +283,24 @@ abstract final class Background {
     }
   }
 
-  /// Foreground refresh of the widget (called when the dashboard loads).
+  /// Refresh only when the user has placed a widget.
   static Future<void> refreshWidget(Session s) async {
-    if (!Platform.isAndroid || s.profile == null) return;
+    final profile = s.profile;
+    if (!Platform.isAndroid || profile == null || !await _hasWidget()) return;
     try {
-      final h = await collectHealth(s.api, s.profile!.name, threshold: s.prefs.alertUtilizationThreshold);
-      await updateHomeWidget(h);
+      final h = await collectHealth(s.api, profile.name, threshold: s.prefs.alertUtilizationThreshold);
+      if (s.state == SessionState.loggedIn && s.profile?.id == profile.id) {
+        await updateHomeWidget(h);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> clearWidget() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('server', null);
+      await HomeWidget.saveWidgetData<String>('utilSubnet', null);
+      await HomeWidget.updateWidget(androidName: _androidWidget);
     } catch (_) {}
   }
 }

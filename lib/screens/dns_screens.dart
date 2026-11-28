@@ -172,7 +172,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
       final p = ApiPage.from(await context.api.get('/daemons', {
         'start': 0,
         'limit': 1,
-        'daemons': ['named', 'pdns'],
+        'daemons': 'named,pdns',
       }));
       if (mounted) setState(() => _dnsDaemons = p.items.isEmpty ? 0 : p.total);
     } catch (_) {

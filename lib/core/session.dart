@@ -203,6 +203,7 @@ class Session extends ChangeNotifier {
   Future<void> logout() async {
     final p = profile;
     final client = _api;
+    _api = null;
     client?.reauthenticate = null;
     user = null;
     state = SessionState.needsLogin;

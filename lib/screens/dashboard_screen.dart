@@ -44,7 +44,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final commF = soft(api.getObj('/daemons/communication-issues').then((j) => storkItems(j['items'])), const <Json>[]);
     final unauthF = soft(api.get('/machines/unauthorized/count').then((n) => (n as num?)?.toInt() ?? 0), 0);
     final dnsF = soft(
-        api.getObj('/daemons', {'start': 0, 'limit': 20, 'daemons': ['named', 'pdns']}).then((j) => storkItems(j['items'])),
+        api.getObj('/daemons', {'start': 0, 'limit': 20, 'daemons': 'named,pdns'}).then((j) => storkItems(j['items'])),
         const <Json>[]);
     final overview = await overviewF;
 

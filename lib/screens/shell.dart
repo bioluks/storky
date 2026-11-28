@@ -50,10 +50,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int _index = 0;
   // Lazily built, then kept alive to preserve scroll/search state.
   final _built = <int, Widget>{};
+  late Session _session;
+
+  void _sessionChanged() {
+    if (_session.state != SessionState.loggedIn) Background.clearWidget();
+  }
 
   @override
   void initState() {
     super.initState();
+    _session = SessionScope.read(context);
+    _session.addListener(_sessionChanged);
     WidgetsBinding.instance.addObserver(this);
     // Apply background-check schedule and refresh the home widget with
     // fresh data from the foreground session.
@@ -67,6 +74,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _session.removeListener(_sessionChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
